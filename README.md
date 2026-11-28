@@ -72,3 +72,7 @@ References used for the app’s taxonomy and initial rules include [Fashionpedia
 Firestore defaults to denying access. The included rules restrict records to the signed-in owner and validate field names, types, and size. Cloud photos go to your Firestore project only when explicitly saved to a signed-in wardrobe. Local photos and preferences live in this browser’s IndexedDB. Firebase sign-in lasts for the browser tab session. There is no analytics integration. The app uses a browser Content Security Policy and limits uploads to supported raster images. Internet requests go to the font, optional model, and optional Firebase providers.
 
 GitHub Pages project URLs under the same account share an origin. Run only trusted applications on that origin, or use a dedicated hostname for stronger browser storage isolation. CrowdStrike’s endpoint product has a time-limited trial and a separate role from Firebase authorization. [CrowdStrike pricing](https://www.crowdstrike.com/en-us/pricing/)
+
+## Interface component
+
+The wardrobe rail uses [Embla Carousel 8.6.0](https://github.com/davidjerleke/embla-carousel/tree/v8.6.0). Its browser module and MIT license are in `dist/vendor/`.

@@ -1,3 +1,4 @@
+import EmblaCarousel from './vendor/embla-8.6.0.mjs';
 import {
   slots,types,colors,patterns,levels,weights,filters,profileFields,protectionOptions,
   defaultsFor,samples,buildLooks
@@ -6,6 +7,8 @@ import {openLocal,cloudEnabled,openCloud} from './storage.mjs';
 import {autoTag,preparePhoto} from './vision.mjs?v=3';
 
 const svg = {
+  previous:'<path d="m14 6-6 6 6 6"/>',
+  next:'<path d="m10 6 6 6-6 6"/>',
   hanger:'<path d="M9 8a3 3 0 1 1 4.1 2.8L12 12l8.5 4.4a1.5 1.5 0 0 1-.7 2.8H4.2a1.5 1.5 0 0 1-.7-2.8L12 12"/>',
   spark:'<path d="M12 2.5 14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5 12 2.5Z"/>',
   bookmark:'<path d="M6 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15l-6-4-6 4z"/>',
@@ -28,7 +31,7 @@ const nav = document.querySelector('#navigation');
 const toast = document.querySelector('#toast');
 
 const state = {
-  view:'closet', items:[], saved:[], profile:{}, category:'all',
+  view:'closet', layout:'rail', items:[], saved:[], profile:{}, category:'all',
   demo:true, profileSeen:false, options:{time:'day',weather:'mild',conditions:'any',formality:'1',palette:'any',anchor:''},
   result:null, draft:null, user:null, cloudPending:false, cloudReady:false, busy:false, cloudError:''
 };
@@ -78,30 +81,71 @@ function closet() {
   const all = itemsInUse();
   const counts = Object.fromEntries(Object.keys(slots).map(slot=>[slot,all.filter(item=>types[item.type]===slot).length]));
   const visible = state.category==='all'?all:all.filter(item=>types[item.type]===state.category);
-  return `<header class="closet-cover">
-    <div class="cover-copy">
-      <h1>Your <em>wardrobe.</em></h1>
-      <p>Catalog what you wear. Find new ways to put it together.</p>
-      <div class="cover-actions">${action('add','Add clothing','plus','primary')} ${action('outfits','Style an outfit',null,'secondary')}</div>
-    </div>
-    <figure class="cover-photo"><img src="./assets/rewear-editorial.webp" alt="Fashion editorial pairing an olive utility jacket with wide-leg trousers" fetchpriority="high"></figure>
-  </header>` + guide() +
-    `<section class="closet-tools" aria-label="Wardrobe display">
-      <h2>${state.demo?'Sample wardrobe':'My clothes'} <span>${all.length}</span></h2>
+  const cards = visible.map(item=>`
+    <button class="item" type="button" data-item="${h(item.id)}">
+      <div class="item-art ${item.demo?'sample':''}">${itemPhoto(item,true)}</div>
+      <div class="item-label"><div><strong>${h(item.name)}</strong><small>${h(item.type)}${item.protection && item.protection!=='none'?` · ${h(protectionOptions[item.protection])}`:''}</small></div>
+      <span class="swatch" style="background:${colors[item.color] ?? colors.other}" title="${h(item.color)}"></span></div>
+    </button>`);
+  const rail = state.layout === 'rail';
+  return `<header class="closet-intro">
+    <h1>The <em>wardrobe.</em></h1>
+    <div class="intro-actions">${action('add','Add clothing','plus','primary')} ${action('outfits','Style an outfit',null,'secondary')}</div>
+  </header>
+    <section class="closet-tools" aria-label="Wardrobe display">
       <div class="segmented" aria-label="Select wardrobe">
         <button type="button" data-demo="false" aria-pressed="${!state.demo}">My clothes <span>${state.items.length}</span></button>
         <button type="button" data-demo="true" aria-pressed="${state.demo}">Sample wardrobe</button>
+      </div>
+      <div class="segmented" aria-label="Browse layout">
+        <button type="button" data-layout="rail" aria-pressed="${rail}">Rail</button>
+        <button type="button" data-layout="grid" aria-pressed="${!rail}">Grid</button>
       </div>
     </section>
     <div class="category-tabs" aria-label="Filter by clothing category">
       ${[['all','All items'],...Object.entries(slots)].map(([slot,label])=>`<button type="button" data-category="${slot}" aria-pressed="${state.category===slot}">${label}${slot==='all'?'':` <span>${counts[slot]}</span>`}</button>`).join('')}
     </div>
-    ${visible.length ? `<section class="wardrobe-grid" aria-label="Clothing items">${visible.map(item=>`
-      <button class="item" type="button" data-item="${h(item.id)}">
-        <div class="item-art ${item.demo?'sample':''}">${itemPhoto(item,true)}</div>
-        <div class="item-label"><div><strong>${h(item.name)}</strong><small>${h(item.type)}${item.protection && item.protection!=='none'?` · ${h(protectionOptions[item.protection])}`:''}</small></div>
-        <span class="swatch" style="background:${colors[item.color] ?? colors.other}" title="${h(item.color)}"></span></div>
-      </button>`).join('')}</section>` : `<div class="empty">${icon('hanger')}<h2>${all.length?'No items in this category':'Start with something you wear often'}</h2><p>${all.length?'Choose a different category to see more.':'Photograph a favorite top, a bottom, and a pair of shoes to start making outfits.'}</p>${all.length?'':action('add','Add your first item','plus','primary')}</div>`}`;
+    ${visible.length ? (rail ? `<section class="wardrobe-rail" aria-label="Clothing rail" tabindex="0">
+      <div class="rail-viewport"><div class="rail-track">${cards.map(card=>`<div class="rail-slide">${card}</div>`).join('')}</div></div>
+      <div class="rail-controls">
+        <button type="button" class="rail-arrow" data-rail-step="-1" aria-label="Previous garment">${icon('previous')}</button>
+        <p class="rail-counter" aria-live="polite"></p>
+        <button type="button" class="rail-arrow" data-rail-step="1" aria-label="Next garment">${icon('next')}</button>
+      </div>
+    </section>` : `<section class="wardrobe-grid" aria-label="Clothing items">${cards.join('')}</section>`) : `<div class="empty">${icon('hanger')}<h2>${all.length?'No items in this category':'Start with something you wear often'}</h2><p>${all.length?'Choose a different category to see more.':'Photograph a favorite top, a bottom, and a pair of shoes to start making outfits.'}</p>${all.length?'':action('add','Add your first item','plus','primary')}</div>`}` + guide();
+}
+
+let carousel;
+let railScope;
+function mountRail(start, previousScope) {
+  const rail = root.querySelector('.wardrobe-rail');
+  if (!rail) return;
+  railScope = `${state.user?.uid ?? 'device'}:${state.demo}:${state.category}`;
+  const slides = [...rail.querySelectorAll('.rail-slide')];
+  const [previous,next] = rail.querySelectorAll('.rail-arrow');
+  const counter = rail.querySelector('.rail-counter');
+  carousel = EmblaCarousel(rail.querySelector('.rail-viewport'), {
+    align:'center', containScroll:false, duration:28,
+    startIndex:previousScope===railScope?Math.min(start,slides.length-1):0,
+    breakpoints:{'(prefers-reduced-motion: reduce)':{duration:0}}
+  });
+  const update = () => {
+    const index = carousel.selectedScrollSnap();
+    slides.forEach((slide,i)=>slide.toggleAttribute('data-current',i===index));
+    previous.disabled = !carousel.canScrollPrev();
+    next.disabled = !carousel.canScrollNext();
+    counter.textContent = `${index+1} / ${slides.length}`;
+  };
+  const step = direction => direction < 0 ? carousel.scrollPrev() : carousel.scrollNext();
+  previous.addEventListener('click',()=>step(-1));
+  next.addEventListener('click',()=>step(1));
+  rail.addEventListener('keydown',event=>{
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    step(event.key==='ArrowLeft'?-1:1);
+  });
+  carousel.on('select',update).on('reInit',update);
+  update();
 }
 function lookCard(look) {
   const saved = state.saved.some(item=>item.id===look.id);
@@ -178,6 +222,10 @@ function profile() {
 }
 
 function render() {
+  const previousIndex = carousel?.selectedScrollSnap() ?? 0;
+  const previousScope = railScope;
+  carousel?.destroy();
+  carousel = undefined;
   const links = [['closet','Wardrobe'],['outfits','Outfit studio'],['saved','Saved looks']];
   nav.innerHTML = links.map(([id,title])=>`<button type="button" class="nav-button" data-view="${id}"${state.view===id?' aria-current="page"':''}>${title}</button>`).join('');
   const profileButton = document.querySelector('[data-view="profile"]');
@@ -185,16 +233,25 @@ function render() {
   if (state.view==='profile') profileButton.setAttribute('aria-current','page');
   document.querySelector('.device-note').innerHTML = state.user ? `${icon('cloud')} Cloud wardrobe` : `${icon('lock')} Stored on this device`;
   root.innerHTML = ({closet,outfits,saved:savedLooks,profile})[state.view]();
+  mountRail(previousIndex,previousScope);
   if (state.busy || state.cloudPending || state.user && !state.cloudReady) {
     root.querySelectorAll('[data-action="add"],#profile-form [type="submit"],[data-save]').forEach(button=>{button.disabled=true;});
   }
   if (state.busy || state.cloudPending || cloudEnabled && !cloud) root.querySelectorAll('.account-actions button').forEach(button=>{button.disabled=true;});
 }
 function navigate(view) {
-  state.view = view;
-  render();
-  root.focus({preventScroll:true});
-  window.scrollTo(0,0);
+  const apply = () => {
+    state.view = view;
+    render();
+    root.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  };
+  if (state.view !== view && document.startViewTransition &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.startViewTransition(apply);
+  } else {
+    apply();
+  }
 }
 function resetResults() {
   if (!itemsInUse().some(item=>item.id===state.options.anchor)) state.options.anchor = '';
@@ -450,10 +507,15 @@ const actions = {
 document.addEventListener('click',event=>{
   const button = event.target.closest('button');
   if (!button || button.disabled) return;
-  const {view,action,demo,category,item,save} = button.dataset;
+  const {view,action,demo,category,item,save,layout} = button.dataset;
   if (view) navigate(view);
   if (action) actions[action]?.();
   if (demo!==undefined) { useDemo(demo==='true'); render(); }
+  if (layout && layout !== state.layout) {
+    state.layout = layout;
+    render();
+    root.querySelector(`[data-layout="${layout}"]`)?.focus();
+  }
   if (category) { state.category = category; render(); }
   if (item && lookup(item)) editable(lookup(item));
   if (save) toggleSaved(save);

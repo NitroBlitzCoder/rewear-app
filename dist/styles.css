@@ -88,14 +88,6 @@ main { flex: 1; min-inline-size: 0; padding-block: clamp(24px, 4vw, 52px) 65px; 
 .page-footer { padding-block: 15px 23px; }
 .device-note { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); margin: 0; padding-top: 12px; max-inline-size: none; color: var(--muted); font-size: .84rem; }
 .device-note svg { inline-size: 16px; block-size: 16px; }
-.closet-cover { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: stretch; min-height: 310px; background: var(--cover); color: var(--cover-ink); }
-.cover-copy { display: flex; flex-direction: column; align-items: start; justify-content: center; gap: 15px; padding: clamp(22px, 4.2vw, 61px); }
-.cover-copy h1 { max-inline-size: 8ch; }
-.cover-copy h1 em, .view-head h1 em { color: var(--accent); font-weight: 400; }
-.cover-copy p { max-inline-size: 29ch; color: var(--cover-ink); }
-.cover-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.cover-photo { position: relative; min-inline-size: 0; overflow: hidden; background: #768068; }
-.cover-photo img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 56% 45%; }
 .view-head { display: flex; align-items: end; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--strong-line); margin-bottom: 23px; padding-bottom: 16px; }
 .view-head p { margin-top: 10px; color: var(--muted); }
 
@@ -228,9 +220,6 @@ dialog::backdrop { background: var(--backdrop); }
 @media (max-width: 950px) {
   .masthead-inner { column-gap: 12px; }
   .brand { font-size: 2.95rem; }
-  .cover-copy { padding: 22px; }
-  .cover-actions { gap: 7px; }
-  .closet-cover { min-height: 275px; }
   .feature-art { min-block-size: 160px; }
 }
 
@@ -241,10 +230,6 @@ dialog::backdrop { background: var(--backdrop); }
   .brand { font-size: 2.8rem; }
   .nav-button { font-size: 1rem; }
   .masthead-inner, main, .page-footer { padding-inline: 16px; }
-  .cover-copy { gap: 10px; padding: 18px; }
-  .cover-copy h1 { font-size: clamp(3.15rem, 8.6vw, 4.45rem); }
-  .closet-cover { min-height: 235px; }
-  .cover-copy p { font-size: .9rem; }
   .studio-layout { grid-template-columns: 1fr; }
   .feature-art { min-block-size: 0; }
   .feature-art > div { block-size: 130px; }
@@ -258,10 +243,6 @@ dialog::backdrop { background: var(--backdrop); }
   .brand { font-size: 2.55rem; }
   .profile-link svg { display: none; }
   main { padding-block: 19px 32px; }
-  .closet-cover { grid-template-columns: 1fr; }
-  .cover-copy h1 { max-inline-size: none; font-size: clamp(3rem, 12vw, 3.75rem); }
-  .cover-photo { min-block-size: 150px; }
-  .cover-photo img { object-position: 56% 10%; }
   .setup { align-items: start; flex-direction: column; gap: 2px; padding-block: 7px; }
   .closet-tools { align-items: start; flex-direction: column; margin-top: 20px; }
   .wardrobe-grid, .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -272,3 +253,74 @@ dialog::backdrop { background: var(--backdrop); }
   .editor-photo { aspect-ratio: auto; block-size: 113px; }
   .view-head { display: block; }
 }
+
+/* Garment rail */
+.masthead { border-top: 0; border-bottom-color: var(--line); }
+.masthead-inner { min-height: 70px; }
+.closet-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 1rem;
+  padding-block: clamp(.5rem, 2vw, 2rem) clamp(1.1rem, 3vw, 2.4rem);
+}
+.closet-intro h1 {
+  font-size: clamp(4rem, 11vw, 9rem);
+  letter-spacing: -.04em;
+  line-height: .84;
+}
+.closet-intro em { color: var(--accent); }
+.intro-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.closet-tools { margin-top: 0; border-bottom: 0; }
+.category-tabs { margin-bottom: 0; }
+.wardrobe-grid { margin-top: 18px; }
+.wardrobe-rail { --slide-width: clamp(240px, 29vw, 375px); margin-block: 14px 22px; }
+.rail-viewport {
+  overflow: hidden;
+  cursor: grab;
+  background: var(--paper);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+}
+.rail-viewport:active { cursor: grabbing; }
+.rail-track { display: flex; touch-action: pan-y pinch-zoom; }
+.rail-slide { flex: 0 0 var(--slide-width); min-width: 0; padding: 22px 14px 6px; }
+.rail-slide .item {
+  height: 100%;
+  border: 0;
+  transform: translateY(12px) scale(.92);
+  opacity: .82;
+  transition: transform .46s cubic-bezier(.2,.8,.2,1), opacity .3s ease;
+}
+.rail-slide[data-current] .item, .rail-slide .item:focus-visible { transform: none; opacity: 1; }
+.rail-slide .item-art { aspect-ratio: 1; background: #efebe2; }
+.rail-slide .item-art.sample { padding: 4%; }
+.rail-slide .item-art img { max-height: 100%; }
+.rail-slide .item-label { border-bottom: 1px solid var(--line); }
+.rail-slide[data-current] .item-label { border-color: var(--accent); }
+.rail-slide .item-label strong { font: 400 clamp(1.5rem, 3vw, 2.3rem)/1.05 var(--serif); }
+.rail-controls { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 12px; }
+.rail-arrow { height: 40px; width: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--strong-line); border-radius: 50%; background: var(--canvas); }
+.rail-arrow:hover:not(:disabled) { background: var(--panel); }
+.rail-counter { color: var(--muted); font-size: .84rem; text-align: center; min-width: 5ch; font-variant-numeric: tabular-nums; }
+.wardrobe-rail + .setup, .wardrobe-grid + .setup, .empty + .setup { margin-top: 22px; }
+.view-head { padding-block: .5rem 1.1rem; }
+.studio-layout { gap: clamp(20px, 5vw, 72px); }
+.filter-form, .profile-form { background: none; border: 0; padding: 0; }
+.feature { background: none; }
+.feature figcaption { padding-inline: 0; border-bottom: 1px solid var(--line); }
+
+::view-transition-old(root) { animation-duration: 150ms; }
+::view-transition-new(root) { animation-duration: 270ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+@media (max-width: 720px) {
+  .masthead-inner { min-height: 0; }
+  .closet-intro { flex-wrap: wrap; align-items: start; }
+  .closet-intro h1 { font-size: clamp(3.2rem, 12vw, 5.5rem); }
+  .rail-slide { padding-inline: 9px; }
+  .closet-tools { flex-direction: row; flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-slide .item { transition: none; transform: none; }
+}
+
+::view-transition { pointer-events: none; }
