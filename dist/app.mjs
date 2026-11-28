@@ -1,4 +1,4 @@
-import EmblaCarousel from './vendor/embla-8.6.0.mjs';
+import {mountCardStage} from './card-stage.mjs';
 import {
   slots,types,colors,patterns,levels,weights,filters,profileFields,protectionOptions,
   defaultsFor,samples,buildLooks
@@ -31,7 +31,7 @@ const nav = document.querySelector('#navigation');
 const toast = document.querySelector('#toast');
 
 const state = {
-  view:'closet', layout:'rail', items:[], saved:[], profile:{}, category:'all',
+  view:'closet', layout:'cards', items:[], saved:[], profile:{}, category:'all',
   demo:true, profileSeen:false, options:{time:'day',weather:'mild',conditions:'any',formality:'1',palette:'any',anchor:''},
   result:null, draft:null, user:null, cloudPending:false, cloudReady:false, busy:false, cloudError:''
 };
@@ -82,10 +82,10 @@ function closet() {
   const all = itemsInUse();
   const counts = Object.fromEntries(Object.keys(slots).map(slot=>[slot,all.filter(item=>types[item.type]===slot).length]));
   const visible = state.category==='all'?all:all.filter(item=>types[item.type]===state.category);
-  const rail = state.layout === 'rail';
-  const cards = visible.map(item=>`
+  const showCards = state.layout === 'cards';
+  const cards = showCards ? [] : visible.map(item=>`
     <button class="item" type="button" data-item="${h(item.id)}">
-      <div class="item-art ${item.demo?'sample':''}">${itemPhoto(item,true,rail)}</div>
+      <div class="item-art ${item.demo?'sample':''}">${itemPhoto(item,true)}</div>
       <div class="item-label"><div><strong>${h(item.name)}</strong><small>${h(item.type)}${item.protection && item.protection!=='none'?` · ${h(protectionOptions[item.protection])}`:''}</small></div>
       <span class="swatch" style="background:${colors[item.color] ?? colors.other}" title="${h(item.color)}"></span></div>
     </button>`);
@@ -99,78 +99,38 @@ function closet() {
         <button type="button" data-demo="true" aria-pressed="${state.demo}">Sample wardrobe</button>
       </div>
       <div class="segmented" aria-label="Browse layout">
-        <button type="button" data-layout="rail" aria-pressed="${rail}">Rail</button>
-        <button type="button" data-layout="grid" aria-pressed="${!rail}">Grid</button>
+        <button type="button" data-layout="cards" aria-pressed="${showCards}">Cards</button>
+        <button type="button" data-layout="grid" aria-pressed="${!showCards}">Grid</button>
       </div>
     </section>
     <div class="category-tabs" aria-label="Filter by clothing category">
       ${[['all','All items'],...Object.entries(slots)].map(([slot,label])=>`<button type="button" data-category="${slot}" aria-pressed="${state.category===slot}">${label}${slot==='all'?'':` <span>${counts[slot]}</span>`}</button>`).join('')}
     </div>
-    ${visible.length ? (rail ? `<section class="wardrobe-rail" aria-label="Clothing rail" tabindex="0">
-      <div class="rail-viewport"><div class="rail-track">${cards.map(card=>`<div class="rail-slide">${card}</div>`).join('')}</div></div>
-      <div class="rail-controls">
-        <button type="button" class="rail-arrow" data-rail-step="-1" aria-label="Previous garment">${icon('previous')}</button>
-        <p class="rail-counter" aria-live="polite"></p>
-        <button type="button" class="rail-arrow" data-rail-step="1" aria-label="Next garment">${icon('next')}</button>
+    ${visible.length ? (showCards ? `<section class="card-walk" style="--card-steps:${visible.length-1}" aria-label="Garment card gallery">
+      <div class="card-stage" tabindex="0" aria-label="Scroll or use arrow keys to browse garment cards">
+        <div class="card-space">${visible.map((item,i)=>`
+          <div class="card-object"${i===0?' data-current':''}>
+            <hover-tilt tilt-factor="0.65" scale-factor="1" glare-intensity="0.45">
+              <button class="garment-card" type="button" data-item="${h(item.id)}">
+                <span class="card-brand">ReWear</span>
+                <span class="card-image">${itemPhoto(item,true,true)}</span>
+                <span class="card-name">${h(item.name)}</span>
+                <span class="card-type">${h(item.type)}</span>
+              </button>
+            </hover-tilt>
+          </div>`).join('')}</div>
+        <div class="stage-controls">
+          <button type="button" class="stage-arrow" aria-label="Previous garment">${icon('previous')}</button>
+          <p class="stage-position" aria-live="polite">1 / ${visible.length}</p>
+          <button type="button" class="stage-arrow" aria-label="Next garment">${icon('next')}</button>
+        </div>
+        ${visible.length>1?'<p class="stage-hint">Scroll to explore</p>':''}
       </div>
     </section>` : `<section class="wardrobe-grid" aria-label="Clothing items">${cards.join('')}</section>`) : `<div class="empty">${icon('hanger')}<h2>${all.length?'No items in this category':'Start with something you wear often'}</h2><p>${all.length?'Choose a different category to see more.':'Photograph a favorite top, a bottom, and a pair of shoes to start making outfits.'}</p>${all.length?'':action('add','Add your first item','plus','primary')}</div>`}` + guide();
 }
 
-let carousel;
-let railScope;
-function mountRail(start, previousScope) {
-  const rail = root.querySelector('.wardrobe-rail');
-  if (!rail) return;
-  railScope = `${state.user?.uid ?? 'device'}:${state.demo}:${state.category}`;
-  const slides = [...rail.querySelectorAll('.rail-slide')];
-  const [previous,next] = rail.querySelectorAll('.rail-arrow');
-  const counter = rail.querySelector('.rail-counter');
-  const viewport = rail.querySelector('.rail-viewport');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  carousel = EmblaCarousel(viewport, {
-    align:'center', containScroll:false, duration:42,
-    startIndex:previousScope===railScope?Math.min(start,slides.length-1):0,
-    breakpoints:{'(prefers-reduced-motion: reduce)':{duration:0}}
-  });
-  const update = () => {
-    const index = carousel.selectedScrollSnap();
-    slides.forEach((slide,i)=>slide.toggleAttribute('data-current',i===index));
-    previous.disabled = !carousel.canScrollPrev();
-    next.disabled = !carousel.canScrollNext();
-    counter.textContent = `${index+1} / ${slides.length}`;
-  };
-  const step = direction => direction < 0 ? carousel.scrollPrev() : carousel.scrollNext();
-  previous.addEventListener('click',()=>step(-1));
-  next.addEventListener('click',()=>step(1));
-  rail.addEventListener('keydown',event=>{
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    step(event.key==='ArrowLeft'?-1:1);
-  });
-  const paint = () => {
-    if (motion.matches) return;
-    const frame = viewport.getBoundingClientRect();
-    const center = frame.left + frame.width/2;
-    const offsets = slides.map(slide=>{
-      const box = slide.getBoundingClientRect();
-      return Math.max(-2,Math.min(2,(box.left + box.width/2 - center)/box.width));
-    });
-    slides.forEach((slide,i)=>{
-      const distance = Math.abs(offsets[i]);
-      slide.style.setProperty('--rail-lift', `${distance*19}px`);
-      slide.style.setProperty('--rail-tilt', `${offsets[i]*5}deg`);
-      slide.style.setProperty('--rail-yaw', `${offsets[i]*11}deg`);
-      slide.style.setProperty('--rail-scale', String(1-distance*.105));
-      slide.style.setProperty('--rail-opacity', String(1-distance*.16));
-    });
-  };
-  carousel.on('select',update).on('scroll',paint).on('settle',paint).on('reInit',()=>{
-    update();
-    paint();
-  });
-  update();
-  paint();
-}
+let unmountCardStage;
+
 function lookCard(look) {
   const saved = state.saved.some(item=>item.id===look.id);
   return `<article class="look-card">
@@ -246,10 +206,7 @@ function profile() {
 }
 
 function render() {
-  const previousIndex = carousel?.selectedScrollSnap() ?? 0;
-  const previousScope = railScope;
-  carousel?.destroy();
-  carousel = undefined;
+  unmountCardStage?.();
   const links = [['closet','Wardrobe'],['outfits','Outfit studio'],['saved','Saved looks']];
   nav.innerHTML = links.map(([id,title])=>`<button type="button" class="nav-button" data-view="${id}"${state.view===id?' aria-current="page"':''}>${title}</button>`).join('');
   const profileButton = document.querySelector('[data-view="profile"]');
@@ -257,7 +214,7 @@ function render() {
   if (state.view==='profile') profileButton.setAttribute('aria-current','page');
   document.querySelector('.device-note').innerHTML = state.user ? `${icon('cloud')} Cloud wardrobe` : `${icon('lock')} Stored on this device`;
   root.innerHTML = ({closet,outfits,saved:savedLooks,profile})[state.view]();
-  mountRail(previousIndex,previousScope);
+  unmountCardStage = mountCardStage(root.querySelector('.card-walk'));
   if (state.busy || state.cloudPending || state.user && !state.cloudReady) {
     root.querySelectorAll('[data-action="add"],#profile-form [type="submit"],[data-save]').forEach(button=>{button.disabled=true;});
   }

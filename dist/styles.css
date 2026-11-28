@@ -254,8 +254,8 @@ dialog::backdrop { background: var(--backdrop); }
   .view-head { display: block; }
 }
 
-/* Garment rail */
-.masthead { border-top: 0; border-bottom-color: var(--line); }
+/* Garment gallery */
+.masthead { position: sticky; top: 0; z-index: 3; background: var(--canvas); border-top: 0; border-bottom-color: var(--line); }
 .masthead-inner { min-height: 70px; }
 .closet-intro {
   display: flex;
@@ -274,40 +274,6 @@ dialog::backdrop { background: var(--backdrop); }
 .closet-tools { margin-top: 0; border-bottom: 0; }
 .category-tabs { margin-bottom: 0; }
 .wardrobe-grid { margin-top: 18px; }
-.wardrobe-rail { --slide-width: clamp(240px, 29vw, 375px); margin-block: 14px 22px; }
-.rail-viewport {
-  overflow: hidden;
-  cursor: grab;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
-}
-.rail-viewport:active { cursor: grabbing; }
-.rail-track { display: flex; touch-action: pan-y pinch-zoom; }
-.rail-slide { flex: 0 0 var(--slide-width); min-width: 0; padding: 22px 14px 6px; }
-.rail-slide .item { height: 100%; border: 0; cursor: pointer; }
-.rail-slide .item-art {
-  aspect-ratio: 1.3;
-  overflow: visible;
-  background: transparent;
-  transform: perspective(760px) translateY(var(--rail-lift, 0px))
-    rotateY(var(--rail-yaw, 0deg)) rotateZ(var(--rail-tilt, 0deg)) scale(var(--rail-scale, 1));
-  opacity: var(--rail-opacity, 1);
-  pointer-events: none;
-}
-.rail-slide .item-art.sample { padding: 2% 6%; }
-.rail-slide .item-art img { max-height: 100%; }
-.rail-slide .item-art.sample img {
-  mix-blend-mode: normal;
-  filter: drop-shadow(0 16px 13px rgb(20 14 18 / .23));
-}
-.rail-slide .item-label { border-bottom: 1px solid var(--line); }
-.rail-slide[data-current] .item-label { border-color: var(--accent); }
-.rail-slide .item-label strong { font: 400 clamp(1.5rem, 3vw, 2.3rem)/1.05 var(--serif); }
-.rail-controls { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 12px; }
-.rail-arrow { height: 40px; width: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--strong-line); border-radius: 50%; background: var(--canvas); }
-.rail-arrow:hover:not(:disabled) { background: var(--panel); }
-.rail-counter { color: var(--muted); font-size: .84rem; text-align: center; min-width: 5ch; font-variant-numeric: tabular-nums; }
-.wardrobe-rail + .setup, .wardrobe-grid + .setup, .empty + .setup { margin-top: 22px; }
 .view-head { padding-block: .5rem 1.1rem; }
 .studio-layout { gap: clamp(20px, 5vw, 72px); }
 .filter-form, .profile-form { background: none; border: 0; padding: 0; }
@@ -320,11 +286,89 @@ dialog::backdrop { background: var(--backdrop); }
   .masthead-inner { min-height: 0; }
   .closet-intro { flex-wrap: wrap; align-items: start; }
   .closet-intro h1 { font-size: clamp(3.2rem, 12vw, 5.5rem); }
-  .rail-slide { padding-inline: 9px; }
   .closet-tools { flex-direction: row; flex-wrap: wrap; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rail-slide .item-art { transform: none; opacity: 1; }
 }
 
 ::view-transition { pointer-events: none; }
+
+.card-walk {
+  --stage-height: min(96svh, 780px);
+  --card-width: clamp(180px, min(30vw, 44svh), 320px);
+  position: relative;
+  height: calc(var(--stage-height) + var(--card-steps) * 42svh);
+  margin-top: 14px;
+}
+.card-stage {
+  position: sticky;
+  top: 0;
+  height: var(--stage-height);
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  grid-template-rows: minmax(0,1fr) auto auto;
+  place-items: center;
+  padding: 8px 10px 16px;
+  background: radial-gradient(ellipse 48% 54% at 50% 43%, var(--panel), transparent);
+}
+.card-space { position: relative; width: 100%; height: 100%; perspective: 900px; }
+.card-object {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--card-width);
+  margin: calc(var(--card-width) * -.67) 0 0 calc(var(--card-width) * -.5);
+  transform-origin: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.card-object[data-current] { pointer-events: auto; }
+.card-object[data-current]:not([style]) { opacity: 1; }
+.card-object hover-tilt { display: block; border-radius: 14px; }
+.garment-card {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto auto;
+  padding: 12px;
+  gap: 5px;
+  text-align: start;
+  border: 1px solid #a9a09e;
+  border-radius: 14px;
+  background: linear-gradient(140deg,#f2ead7 15%, #e5dadc 60%, #d8dbdc);
+  box-shadow: 0 22px 38px #25172b30;
+  color: #282027;
+}
+.garment-card:focus-visible { outline-offset: -4px; }
+.card-brand { font: italic 400 clamp(1rem, 2vw, 1.35rem)/1 var(--serif); }
+.card-image {
+  min-height: 0;
+  background: radial-gradient(ellipse at 50% 40%,#fffaee,#ddd6de);
+  overflow: hidden;
+  border: 1px solid #a9a09e;
+  border-radius: 9px;
+}
+.card-image img { width:100%; height:100%; object-fit:contain; filter: drop-shadow(0 10px 8px #26212b33); }
+.card-name {
+  font: 400 clamp(1.35rem, 3vw, 2.45rem)/.95 var(--serif);
+  overflow-wrap:anywhere;
+}
+.card-type { text-transform: uppercase; font-size: .72rem; letter-spacing: .09em; }
+.stage-controls { display: flex; align-items: center; gap: 14px; }
+.stage-arrow { display:grid; place-items:center; width:40px; height:40px; border:1px solid var(--strong-line); border-radius:50%; background:var(--canvas); }
+.stage-arrow:hover:not(:disabled) { background:var(--panel); }
+.stage-position { min-width:5ch; text-align:center; color:var(--muted); font-size:.9rem; font-variant-numeric:tabular-nums; }
+.stage-hint { margin-top: 8px; color: var(--muted); font-size:.83rem; }
+.card-walk + .setup { margin-top: 20px; }
+@media (max-width: 720px) {
+  .card-walk { --card-width: clamp(175px, min(56vw, 43svh), 270px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-object[style] { opacity:1 !important; transform:none !important; }
+}
+
+.card-object hover-tilt {
+  --hover-tilt-custom-gradient: radial-gradient(circle at var(--gradient-x) var(--gradient-y),#fffbd7 0%,transparent 36%), linear-gradient(128deg,#a197f388,#71d6cf88,#f5a9cf99,#fff0ac88);
+}
+.card-object hover-tilt::part(container) { touch-action: pan-y pinch-zoom; }
+@media (prefers-reduced-motion: reduce) {
+  .card-object hover-tilt::part(tilt) { transform: none !important; }
+}

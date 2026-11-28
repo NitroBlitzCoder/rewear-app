@@ -75,4 +75,4 @@ GitHub Pages project URLs under the same account share an origin. Run only trust
 
 ## Interface component
 
-The wardrobe rail uses [Embla Carousel 8.6.0](https://github.com/davidjerleke/embla-carousel/tree/v8.6.0). Its browser module and MIT license are in `dist/vendor/`.
+Garment cards use Simon Goellner’s [Hover Tilt](https://github.com/simeydotme/hover-tilt) web component for pointer tilt. The scroll choreography and card artwork are ReWear’s own.

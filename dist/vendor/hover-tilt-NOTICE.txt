@@ -1,0 +1,5 @@
+Hover Tilt 1.0.0 © Simon Goellner, Mozilla Public License 2.0.
+The distributed browser module is unmodified.
+Corresponding source is included under package/src/lib in the original npm distribution:
+https://registry.npmjs.org/hover-tilt/-/hover-tilt-1.0.0.tgz
+License: https://www.mozilla.org/MPL/2.0/
