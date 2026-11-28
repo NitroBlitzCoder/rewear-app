@@ -1,4 +1,4 @@
-import {mountCardStage} from './card-stage.mjs?v=2';
+import {mountCardStage} from './card-stage.mjs?v=3';
 import {
   slots,types,colors,patterns,levels,weights,filters,profileFields,protectionOptions,
   defaultsFor,samples,buildLooks

@@ -310,10 +310,10 @@ dialog::backdrop { background: var(--backdrop); }
   padding: 8px 10px 16px;
   background: radial-gradient(ellipse 48% 54% at 50% 43%, var(--panel), transparent);
 }
-.card-space { position: relative; width: 100%; height: 100%; perspective: 940px; perspective-origin: 44% 48%; transform-style: preserve-3d; }
+.card-space { position: relative; width: 100%; height: 100%; perspective: 940px; perspective-origin: 39% 48%; transform-style: preserve-3d; }
 .card-object {
   position: absolute;
-  inset: 51% auto auto 43%;
+  inset: 51% auto auto 38%;
   width: var(--card-width);
   margin: calc(var(--card-width) * -.67) 0 0 calc(var(--card-width) * -.5);
   transform-origin: center;
@@ -360,8 +360,8 @@ dialog::backdrop { background: var(--backdrop); }
 .card-walk + .setup { margin-top: 20px; }
 @media (max-width: 720px) {
   .card-walk { --card-width: clamp(175px, min(49vw, 43svh), 270px); }
-  .card-object { left: 37%; }
-  .card-space { perspective-origin: 37% 50%; }
+  .card-object { left: 34%; }
+  .card-space { perspective-origin: 34% 50%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .card-object[style] { opacity:1 !important; transform:none !important; }
