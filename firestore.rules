@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function exact(data, fields) {
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields);
+    }
+    function shortText(value, limit) {
+      return value is string && value.size() > 0 && value.size() <= limit;
+    }
+    function optionalChoice(data, key, allowed) {
+      return !(key in data) || data[key] in allowed;
+    }
+    function garment(data, id) {
+      let required = ['id','name','type','color','pattern','formality','weight','fit','style','image','createdAt'];
+      return data.keys().hasAll(required) && data.keys().hasOnly(required.concat(['protection']))
+        && optionalChoice(data,'protection',['none','wind','rain','both'])
+        && id.matches('[0-9a-f-]{36}') && data.id == id && shortText(data.name, 80)
+        && data.type in ['T-shirt','Tank top','Polo','Button-down shirt','Blouse','Sweater','Sweatshirt','Hoodie','Jeans','Trousers','Chinos','Shorts','Skirt','Leggings','Dress','Jumpsuit','Sneakers','Loafers','Boots','Sandals','Heels','Dress shoes','Flats','Blazer','Light jacket','Coat','Puffer jacket','Cardigan','Bag','Belt','Scarf','Hat','Jewelry']
+        && data.color in ['white','ivory','beige','brown','black','gray','navy','blue','green','olive','yellow','orange','red','burgundy','pink','purple','other']
+        && data.pattern in ['solid','striped','checked','floral','graphic','other']
+        && data.formality is int && data.formality in [1,2,3]
+        && data.weight is int && data.weight in [1,2,3]
+        && data.fit in ['Unknown','Fitted','Regular','Relaxed'] && data.style in ['Any','Feminine','Masculine']
+        && shortText(data.image, 320000) && data.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')
+        && data.createdAt is int && data.createdAt > 0;
+    }
+    function look(data, id) {
+      return exact(data, ['id','title','itemIds','reasons','tip','savedAt'])
+        && shortText(id, 200) && id.matches('[a-z0-9|-]+') && data.id == id
+        && shortText(data.title, 50) && data.tip is string && data.tip.size() <= 220
+        && data.itemIds is list && data.itemIds.size() >= 2 && data.itemIds.size() <= 5
+        && shortText(data.itemIds[0], 36) && shortText(data.itemIds[1], 36)
+        && (data.itemIds.size() < 3 || shortText(data.itemIds[2], 36))
+        && (data.itemIds.size() < 4 || shortText(data.itemIds[3], 36))
+        && (data.itemIds.size() < 5 || shortText(data.itemIds[4], 36))
+        && data.reasons is list && data.reasons.size() >= 1 && data.reasons.size() <= 3
+        && shortText(data.reasons[0], 150)
+        && (data.reasons.size() < 2 || shortText(data.reasons[1], 150))
+        && (data.reasons.size() < 3 || shortText(data.reasons[2], 150))
+        && data.savedAt is int && data.savedAt > 0;
+    }
+    function profile(data) {
+      return exact(data, ['values','seen']) && data.seen is bool && data.values is map
+        && data.values.keys().hasOnly(['gender','style','skin','build','fit','color','temperature'])
+        && optionalChoice(data.values,'gender',['Woman / female','Man / male','Nonbinary','Another identity','Prefer not to say'])
+        && optionalChoice(data.values,'style',['Feminine','Masculine','Mixed / open to all'])
+        && optionalChoice(data.values,'skin',['Very light','Light','Medium','Tan','Deep','Very deep','Prefer not to say'])
+        && optionalChoice(data.values,'build',['Slim','Average','Athletic','Broad / curvy','Another build','Prefer not to say'])
+        && optionalChoice(data.values,'fit',['Fitted','Regular','Relaxed','Mixed'])
+        && optionalChoice(data.values,'color',['Neutrals','Warm colors','Cool colors','Bold colors','No preference'])
+        && optionalChoice(data.values,'temperature',['I run cold','I run warm','No preference']);
+    }
+    match /users/{uid}/items/{id} {
+      allow read, delete: if owner(uid);
+      allow create, update: if owner(uid) && garment(request.resource.data, id);
+    }
+    match /users/{uid}/looks/{id} {
+      allow read, delete: if owner(uid);
+      allow create, update: if owner(uid) && look(request.resource.data, id);
+    }
+    match /users/{uid}/settings/{id} {
+      allow read, delete: if owner(uid) && id == 'profile';
+      allow create, update: if owner(uid) && id == 'profile' && profile(request.resource.data);
+    }
+  }
+}
