@@ -62,8 +62,9 @@ const safePhoto = item => {
   if (item.demo) return item.image;
   return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(item.image) && item.image.length < 320_000 ? item.image : '';
 };
-const itemPhoto = (item, decorative=false) => {
-  const source = safePhoto(item);
+const itemPhoto = (item, decorative=false, cutout=false) => {
+  const photo = safePhoto(item);
+  const source = cutout && item.demo ? photo.replace('/assets/','/assets/cutouts/') : photo;
   return source ? `<img src="${h(source)}" alt="${decorative?'':h(item.name)}" decoding="async">`
     : `<span class="photo-placeholder" aria-label="No photo">${icon('hanger')}</span>`;
 };
@@ -81,13 +82,13 @@ function closet() {
   const all = itemsInUse();
   const counts = Object.fromEntries(Object.keys(slots).map(slot=>[slot,all.filter(item=>types[item.type]===slot).length]));
   const visible = state.category==='all'?all:all.filter(item=>types[item.type]===state.category);
+  const rail = state.layout === 'rail';
   const cards = visible.map(item=>`
     <button class="item" type="button" data-item="${h(item.id)}">
-      <div class="item-art ${item.demo?'sample':''}">${itemPhoto(item,true)}</div>
+      <div class="item-art ${item.demo?'sample':''}">${itemPhoto(item,true,rail)}</div>
       <div class="item-label"><div><strong>${h(item.name)}</strong><small>${h(item.type)}${item.protection && item.protection!=='none'?` · ${h(protectionOptions[item.protection])}`:''}</small></div>
       <span class="swatch" style="background:${colors[item.color] ?? colors.other}" title="${h(item.color)}"></span></div>
     </button>`);
-  const rail = state.layout === 'rail';
   return `<header class="closet-intro">
     <h1>The <em>wardrobe.</em></h1>
     <div class="intro-actions">${action('add','Add clothing','plus','primary')} ${action('outfits','Style an outfit',null,'secondary')}</div>
@@ -124,8 +125,10 @@ function mountRail(start, previousScope) {
   const slides = [...rail.querySelectorAll('.rail-slide')];
   const [previous,next] = rail.querySelectorAll('.rail-arrow');
   const counter = rail.querySelector('.rail-counter');
-  carousel = EmblaCarousel(rail.querySelector('.rail-viewport'), {
-    align:'center', containScroll:false, duration:28,
+  const viewport = rail.querySelector('.rail-viewport');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  carousel = EmblaCarousel(viewport, {
+    align:'center', containScroll:false, duration:42,
     startIndex:previousScope===railScope?Math.min(start,slides.length-1):0,
     breakpoints:{'(prefers-reduced-motion: reduce)':{duration:0}}
   });
@@ -144,8 +147,29 @@ function mountRail(start, previousScope) {
     event.preventDefault();
     step(event.key==='ArrowLeft'?-1:1);
   });
-  carousel.on('select',update).on('reInit',update);
+  const paint = () => {
+    if (motion.matches) return;
+    const frame = viewport.getBoundingClientRect();
+    const center = frame.left + frame.width/2;
+    const offsets = slides.map(slide=>{
+      const box = slide.getBoundingClientRect();
+      return Math.max(-2,Math.min(2,(box.left + box.width/2 - center)/box.width));
+    });
+    slides.forEach((slide,i)=>{
+      const distance = Math.abs(offsets[i]);
+      slide.style.setProperty('--rail-lift', `${distance*19}px`);
+      slide.style.setProperty('--rail-tilt', `${offsets[i]*5}deg`);
+      slide.style.setProperty('--rail-yaw', `${offsets[i]*11}deg`);
+      slide.style.setProperty('--rail-scale', String(1-distance*.105));
+      slide.style.setProperty('--rail-opacity', String(1-distance*.16));
+    });
+  };
+  carousel.on('select',update).on('scroll',paint).on('settle',paint).on('reInit',()=>{
+    update();
+    paint();
+  });
   update();
+  paint();
 }
 function lookCard(look) {
   const saved = state.saved.some(item=>item.id===look.id);

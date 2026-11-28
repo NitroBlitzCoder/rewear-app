@@ -262,7 +262,7 @@ dialog::backdrop { background: var(--backdrop); }
   justify-content: space-between;
   align-items: end;
   gap: 1rem;
-  padding-block: clamp(.5rem, 2vw, 2rem) clamp(1.1rem, 3vw, 2.4rem);
+  padding-block: clamp(.5rem, 1.5vw, 1.35rem) clamp(1.1rem, 2.3vw, 1.8rem);
 }
 .closet-intro h1 {
   font-size: clamp(4rem, 11vw, 9rem);
@@ -278,24 +278,28 @@ dialog::backdrop { background: var(--backdrop); }
 .rail-viewport {
   overflow: hidden;
   cursor: grab;
-  background: var(--paper);
   -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
   mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
 }
 .rail-viewport:active { cursor: grabbing; }
 .rail-track { display: flex; touch-action: pan-y pinch-zoom; }
 .rail-slide { flex: 0 0 var(--slide-width); min-width: 0; padding: 22px 14px 6px; }
-.rail-slide .item {
-  height: 100%;
-  border: 0;
-  transform: translateY(12px) scale(.92);
-  opacity: .82;
-  transition: transform .46s cubic-bezier(.2,.8,.2,1), opacity .3s ease;
+.rail-slide .item { height: 100%; border: 0; cursor: pointer; }
+.rail-slide .item-art {
+  aspect-ratio: 1.3;
+  overflow: visible;
+  background: transparent;
+  transform: perspective(760px) translateY(var(--rail-lift, 0px))
+    rotateY(var(--rail-yaw, 0deg)) rotateZ(var(--rail-tilt, 0deg)) scale(var(--rail-scale, 1));
+  opacity: var(--rail-opacity, 1);
+  pointer-events: none;
 }
-.rail-slide[data-current] .item, .rail-slide .item:focus-visible { transform: none; opacity: 1; }
-.rail-slide .item-art { aspect-ratio: 1; background: #efebe2; }
-.rail-slide .item-art.sample { padding: 4%; }
+.rail-slide .item-art.sample { padding: 2% 6%; }
 .rail-slide .item-art img { max-height: 100%; }
+.rail-slide .item-art.sample img {
+  mix-blend-mode: normal;
+  filter: drop-shadow(0 16px 13px rgb(20 14 18 / .23));
+}
 .rail-slide .item-label { border-bottom: 1px solid var(--line); }
 .rail-slide[data-current] .item-label { border-color: var(--accent); }
 .rail-slide .item-label strong { font: 400 clamp(1.5rem, 3vw, 2.3rem)/1.05 var(--serif); }
@@ -320,7 +324,7 @@ dialog::backdrop { background: var(--backdrop); }
   .closet-tools { flex-direction: row; flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rail-slide .item { transition: none; transform: none; }
+  .rail-slide .item-art { transform: none; opacity: 1; }
 }
 
 ::view-transition { pointer-events: none; }
